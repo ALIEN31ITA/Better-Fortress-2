@@ -38,6 +38,7 @@ enum minigun_weapontypes_t
 {
 	MINIGUN_STANDARD = 0,
 	MINIGUN_STUN,	// Natascha
+	MINIGUN_VAMPIRE // Ludmila
 };
 
 //=============================================================================
@@ -82,7 +83,7 @@ public:
 
 #ifdef GAME_DLL
 	virtual int		UpdateTransmitState( void );
-
+	void	ApplyOnHitAttributes( CBaseEntity* pVictimBaseEntity, CTFPlayer *pAttacker, const CTakeDamageInfo &info ) OVERRIDE;
 	void			AttackEnemyProjectiles( void );
 	void			ActivatePushBackAttackMode( void );
 #endif
