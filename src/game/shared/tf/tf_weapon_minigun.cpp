@@ -286,8 +286,8 @@ void CTFMinigun::SharedAttack()
 			// Start playing the looping fire sound
 			if ( m_flNextPrimaryAttack <= gpGlobals->curtime )
 			{
-				if ( m_iWeaponMode == TF_WEAPON_SECONDARY_MODE )
-				{
+				if ( m_iWeaponMode == TF_WEAPON_SECONDARY_MODE && GetMinigunType() != MINIGUN_VAMPIRE  )
+				{  
 					SetWeaponState( AC_STATE_SPINNING );
 				}
 				else
@@ -312,7 +312,7 @@ void CTFMinigun::SharedAttack()
 		}
 	case AC_STATE_FIRING:
 		{
-			if ( m_iWeaponMode == TF_WEAPON_SECONDARY_MODE )
+			if ( m_iWeaponMode == TF_WEAPON_SECONDARY_MODE && GetMinigunType() != MINIGUN_VAMPIRE )
 			{
 				SetWeaponState( AC_STATE_SPINNING );
 			}
@@ -451,7 +451,7 @@ void CTFMinigun::SharedAttack()
 		{
 			m_flStartedFiringAt = -1.f;
 
-			if ( m_iWeaponMode == TF_WEAPON_PRIMARY_MODE )
+			if ( m_iWeaponMode == TF_WEAPON_PRIMARY_MODE || GetMinigunType() == MINIGUN_VAMPIRE )
 			{
 				if ( pPlayer->GetAmmoCount(m_iPrimaryAmmoType) > 0 )
 				{
@@ -1039,7 +1039,10 @@ float CTFMinigun::GetProjectileDamage( void )
 	float flPreFireWindUp = GetWindUpDuration() - TF_MINIGUN_SPINUP_TIME;
 	float flSpinTime = Max( flPreFireWindUp, GetFiringDuration() );
 	// DevMsg( "PreFireTime: %.2f\n", flPreFireWindUp );
-
+	if ( m_iWeaponMode == TF_WEAPON_SECONDARY_MODE && GetMinigunType() == MINIGUN_VAMPIRE )
+	{
+		flDamage *= 0.5f;
+	}
 	if ( flSpinTime < TF_MINIGUN_PENALTY_PERIOD )
 	{
 		float flMod = 1.f;
@@ -1050,6 +1053,37 @@ float CTFMinigun::GetProjectileDamage( void )
 	
 	return flDamage;
 }
+
+#ifdef GAME_DLL
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CTFMinigun::ApplyOnHitAttributes( CBaseEntity* pVictimBaseEntity, CTFPlayer *pAttacker, const CTakeDamageInfo &info )
+{	
+
+	BaseClass::ApplyOnHitAttributes( pVictimBaseEntity, pAttacker, info );
+	CTFPlayer* pVictim = ToTFPlayer(pVictimBaseEntity);
+
+	if ( pVictim && pAttacker )
+	{
+		if ( m_iWeaponMode == TF_WEAPON_SECONDARY_MODE && GetMinigunType() == MINIGUN_VAMPIRE )
+		{
+			// Heal on hits
+			int iHealOnHit = 3;
+
+			IGameEvent* event = gameeventmanager->CreateEvent("player_healonhit");
+			if (event)
+			{
+				event->SetInt("amount", iHealOnHit);
+				event->SetInt("entindex", pAttacker->entindex());
+				gameeventmanager->FireEvent(event);
+			}
+
+			pAttacker->TakeHealth(iHealOnHit, DMG_GENERIC);
+		}
+	}
+}
+#endif // GAME_DLL
 
 //-----------------------------------------------------------------------------
 // Purpose: 
